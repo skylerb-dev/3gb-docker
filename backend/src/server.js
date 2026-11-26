@@ -18,7 +18,19 @@ import cors from "cors";
 import logger from "./lib/logger.mjs"; // copie de serveur-APIv4
 import { initPool, query, closePool, oracledb } from "./lib/db.js";
 import coursRouter from "./routes/cours.mjs";
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
 import { ErreurApi, documentErreur } from "./lib/erreurs.mjs";
+=======
+import voitureRouter from "./routes/voitures.mjs";
+>>>>>>> Stashed changes
+=======
+import voitureRouter from "./routes/voitures.mjs";
+>>>>>>> Stashed changes
+=======
+import voitureRouter from "./routes/voitures.mjs";
+>>>>>>> Stashed changes
 
 const app = express();
 const port = Number(process.env.PORT) || 3010;
@@ -37,6 +49,11 @@ app.use((req, res, next) => {
 // Cours : routeur et controleur (routes/cours.mjs, controllers/cours.mjs)
 // ---------------------------------------------------------------------
 app.use("/api/cours", coursRouter);
+
+// ---------------------------------------------------------------------
+// Voiture : routeur et controleur (routes/voitures.mjs, controllers/voitures.mjs)
+// ---------------------------------------------------------------------
+app.use("/api/voitures", voitureRouter);
 
 // ---------------------------------------------------------------------
 // Sante : confirme que l'API vit ET qu'elle parle a Oracle

@@ -1,17 +1,16 @@
 // =====================================================================
-// routes/voitures.mjs - GABARIT : verbe HTTP + URL -> controleur
+// routes/voitures.mjs - associe un verbe HTTP et une URL a une fonction
 //
-// Pour l'activer, une fois voitures_tapi cree dans la base, ajouter
-// dans server.js :
-//   import voituresRouter from "./routes/voitures.mjs";
-//   app.use("/api/voitures", voituresRouter);
+// Le prefixe /api/voitures est donne une seule fois, dans server.js.
+// Pour /api/voitures/5, Express place "5" dans req.params.id.
+// Les requetes OPTIONS (pre-vol CORS) sont traitees par cors().
 //
 //   GET    /api/voitures      -> getVoitures()
 //   GET    /api/voitures/5    -> getVoitures(5)
-//   POST   /api/voitures      -> insertVoiture(body)
-//   PUT    /api/voitures/5    -> updateVoiture(5, body)
-//   PUT    /api/voitures      -> 400 : id requis
-//   DELETE /api/voitures/5    -> deleteVoiture(5)
+//   POST   /api/voitures      -> insertVoitures(body)
+//   PUT    /api/voitures/5    -> updateVoitures(5, body)
+//   PUT    /api/voitures      -> updateVoitures(undefined) : 404 comme en v4
+//   DELETE /api/voitures/5    -> deleteVoitures(5)
 // =====================================================================
 
 import { Router } from "express";
@@ -21,9 +20,11 @@ const router = Router();
 
 router.get("/",       ctrl.lireVoitures);
 router.get("/:id",    ctrl.lireVoitures);
-router.post("/",      ctrl.creerVoiture);
-router.put("/:id",    ctrl.modifierVoiture);
-router.put("/",       ctrl.modifierVoiture);
-router.delete("/:id", ctrl.supprimerVoiture);
+router.post("/",      ctrl.creerVoitures);
+router.put("/:id",    ctrl.modifierVoitures);
+// PUT sans id : voituresDB renvoie le meme 404 que serveur-APIv4
+// (« id null lors de la maj du voitures ») au lieu de « route invalide »
+router.put("/",       ctrl.modifierVoitures);
+router.delete("/:id", ctrl.supprimerVoitures);
 
 export default router;
