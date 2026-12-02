@@ -7,7 +7,7 @@
 // middleware d'erreur de server.js.
 // =====================================================================
 
-import logger from "../logger.mjs";
+import logger from "../lib/logger.mjs";
 import {
   getVoitures,
   insertVoitures,
