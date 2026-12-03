@@ -18,15 +18,12 @@ import cors from "cors";
 import logger from "./lib/logger.mjs"; // copie de serveur-APIv4
 import { initPool, query, closePool, oracledb } from "./lib/db.js";
 import coursRouter from "./routes/cours.mjs";
-<<<<<<< HEAD
 import voitureRouter from "./routes/voitures.mjs";
-=======
 import sbddRouter from "./routes/sbdd.mjs";
 import rjwjRouter from "./routes/rjwj.mjs";
 import bibliRouter from "./routes/bibli.mjs";
 import accordRouter from "./routes/accord.mjs";
 import { ErreurApi, documentErreur } from "./lib/erreurs.mjs";
->>>>>>> c7bb3cbad23a10e9822f510b63bfc101cb271b06
 
 const app = express();
 const port = Number(process.env.PORT) || 3010;
@@ -47,11 +44,11 @@ app.use((req, res, next) => {
 app.use("/api/cours", coursRouter);
 
 // ---------------------------------------------------------------------
-<<<<<<< HEAD
 // Voiture : routeur et controleur (routes/voitures.mjs, controllers/voitures.mjs)
 // ---------------------------------------------------------------------
 app.use("/api/voitures", voitureRouter);
-=======
+
+// ---------------------------------------------------------------------
 // Equipes : un routeur par equipe, deja branche. Les equipes ajoutent
 // leurs entites dans routes/<eq>.mjs et ne modifient pas ce fichier.
 // ---------------------------------------------------------------------
@@ -59,7 +56,6 @@ app.use("/api/sbdd", sbddRouter);
 app.use("/api/rjwj", rjwjRouter);
 app.use("/api/bibli", bibliRouter);
 app.use("/api/accord", accordRouter);
->>>>>>> c7bb3cbad23a10e9822f510b63bfc101cb271b06
 
 // ---------------------------------------------------------------------
 // Sante : confirme que l'API vit ET qu'elle parle a Oracle

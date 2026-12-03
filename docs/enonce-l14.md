@@ -47,10 +47,10 @@ Puis, en équipe, notez dans le README du fork qui est le membre `k`, son entit�
 
 | k | Membre | Entité | Testeur de sa TAPI |
 | --- | --- | --- | --- |
-| 1 |  |  |  |
-| 2 |  |  |  |
-| 3 |  |  |  |
-| 4 |  |  |  |
+| 1 | Alassane  |  |  |
+| 2 | Rania |  |  |
+| 3 | Abdullah |  |  |
+| 4 | Skyler |  |  |
 
 ## Étape 1 – Le schéma (équipe)
 
