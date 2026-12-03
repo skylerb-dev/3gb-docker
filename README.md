@@ -148,28 +148,44 @@ Le script `oracle/init/001_schema_base.sql` s'est joué **tout seul** à la cré
 la base. Il a préparé le terrain : tablespace `TBS_3GB`, rôle `R_APP_3GB`, profil
 `P_COURS_3GB`. Il ne se rejouera **jamais** tant que le volume `oracle-data` existe.
 
-Le compte applicatif et les tables, eux, se créent à la main — c'est volontaire :
-vous devez voir passer le DDL.
+Le compte applicatif et les tables se créent avec **une seule commande**, puis on
+redémarre l'API pour qu'elle ouvre son pool avec le compte qui existe désormais :
 
 ```bash
-# 1. Le compte applicatif (connecté en SYSTEM sur la PDB)
-docker compose exec oracle-db sqlplus "system/Oracle3GB_2026@//localhost:1521/FREEPDB1" "@/sql/10_utilisateur.sql"
-
-# 2. Le schéma applicatif (connecté AVEC le compte applicatif)
-docker compose exec oracle-db sqlplus "app3gb/App3GB_2026@//localhost:1521/FREEPDB1" "@/sql/20_schema_applicatif.sql"
-```
-
-> Remplacez les mots de passe si vous avez modifié le `.env`.
-
-Puis redémarrez l'API, pour qu'elle ouvre son pool avec le compte qui existe
-désormais :
-
-```bash
+docker compose exec oracle-db bash /sql/00_installer.sh
 docker compose restart api
 ```
 
-Les scripts suivants de `oracle/app/` (logger, `cours`, `cours_tapi`, tests utPLSQL,
-`etudiant_api`…) se jouent de la même façon, au fil des leçons.
+L'installeur tourne **dans** le conteneur : la commande est la même sous PowerShell,
+macOS et Linux. Il joue les scripts de `oracle/app/` dans cet ordre, et le DDL de
+chacun défile à l'écran :
+
+| Script | Compte | Contenu |
+|---|---|---|
+| `10_utilisateur.sql` | SYSTEM | Le compte `app3gb` (sauté s'il existe déjà) |
+| `15_privileges_logger.sql` | SYSTEM | Les privilèges requis par logger |
+| `20_schema_applicatif.sql` | app3gb | Table `etudiant` et données de test |
+| `25_logger_install.sql` | app3gb | logger (sauté s'il est déjà installé : le rejouer viderait le journal) |
+| `30_cours.sql` | app3gb | Table `cours` et ses 5 cours |
+| `31_cours_tapi.spc/.bdy` | app3gb | Paquetage `cours_tapi` |
+| `110_etudiant.spc/.bdy` | app3gb | Paquetage `etudiant_api` |
+
+Il s'arrête au **premier script en erreur** (`ORA-`, `PLS-`, `SP2-`, erreur de
+compilation) et affiche son nom. Corrigez, puis relancez la même commande : tous les
+scripts sont idempotents. Attention, rejouer `20` et `30` remet `etudiant` et `cours`
+à leurs données de départ.
+
+> Les mots de passe de l'installeur sont ceux du `.env.example`. Si vous les avez
+> changés, modifiez aussi `10_utilisateur.sql` et le haut de `00_installer.sh`.
+
+Pour jouer un seul script, par exemple après l'avoir modifié :
+
+```bash
+docker compose exec oracle-db sqlplus "app3gb/App3GB_2026@//localhost:1521/FREEPDB1" "@/sql/31_cours_tapi.bdy"
+```
+
+Les tests utPLSQL (`40_*`, `41_*`) ne font pas partie de l'installeur : utPLSQL doit
+d'abord être installé en SYS (voir plus bas).
 
 ### Vérifier logger
 
@@ -449,25 +465,15 @@ installation, ou volume supprimé par `docker compose down -v`) : seul
 à la main (étape 4). Pour le confirmer, le Test 1 de l'étape 5 échoue avec la même
 erreur.
 
-Jouez les scripts de `oracle/app/` dans l'ordre : `10` et `15` en **SYSTEM**, les
-autres en **app3gb**.
+Lancez l'installeur (étape 4), puis redémarrez l'API :
 
 ```bash
-docker compose exec oracle-db sqlplus "system/Oracle3GB_2026@//localhost:1521/FREEPDB1" "@/sql/10_utilisateur.sql"
-docker compose exec oracle-db sqlplus "app3gb/App3GB_2026@//localhost:1521/FREEPDB1" "@/sql/20_schema_applicatif.sql"
-docker compose exec oracle-db sqlplus "system/Oracle3GB_2026@//localhost:1521/FREEPDB1" "@/sql/15_privileges_logger.sql"
-docker compose exec oracle-db sqlplus "app3gb/App3GB_2026@//localhost:1521/FREEPDB1" "@/sql/25_logger_install.sql"
-docker compose exec oracle-db sqlplus "app3gb/App3GB_2026@//localhost:1521/FREEPDB1" "@/sql/30_cours.sql"
-docker compose exec oracle-db sqlplus "app3gb/App3GB_2026@//localhost:1521/FREEPDB1" "@/sql/31_cours_tapi.spc"
-docker compose exec oracle-db sqlplus "app3gb/App3GB_2026@//localhost:1521/FREEPDB1" "@/sql/31_cours_tapi.bdy"
-docker compose exec oracle-db sqlplus "app3gb/App3GB_2026@//localhost:1521/FREEPDB1" "@/sql/110_etudiant.spc"
-docker compose exec oracle-db sqlplus "app3gb/App3GB_2026@//localhost:1521/FREEPDB1" "@/sql/110_etudiant.bdy"
+docker compose exec oracle-db bash /sql/00_installer.sh
 docker compose restart api
 ```
 
 Le `restart` est **obligatoire** : l'API a ouvert son pool au démarrage, quand le
-compte n'existait pas, et ne réessaie pas d'elle-même. Remplacez les mots de passe si
-vous avez modifié le `.env`. Les tests utPLSQL (`40_*`, `41_*`) ne sont pas
+compte n'existait pas, et ne réessaie pas d'elle-même. Les tests utPLSQL (`40_*`, `41_*`) ne sont pas
 nécessaires au fonctionnement de l'API.
 
 **Le navigateur sert une vieille version de mon JS**
@@ -516,15 +522,19 @@ premier cours, pas pendant.
 ├── docker-compose.yml          Les trois services, le réseau, le volume
 ├── .env.example                Modèle de configuration (à copier en .env)
 ├── .gitignore
+├── .gitattributes              *.sh en fins de ligne LF (même sous Windows)
 ├── README.md                   Ce guide
 ├── nginx/
 │   └── default.conf            Statique + reverse proxy /api
 ├── oracle/
 │   ├── init/
 │   │   └── 001_schema_base.sql   AUTO, une seule fois : tablespace, rôle, profil
-│   └── app/                      MANUEL, dans l'ordre des numéros :
+│   └── app/                      MANUEL, par 00_installer.sh ou un à un :
+│       ├── 00_installer.sh       installe le cours (0-199) ou une équipe (200-599)
 │       ├── 10_utilisateur.sql    compte applicatif
 │       ├── 15_privileges_logger.sql  privilèges requis par logger
+│       ├── 16_equipe.sql         compte d'une équipe + accès à logger (par l'installeur)
+│       ├── 17_grants_api.sql     EXECUTE des paquetages d'une équipe → app3gb (idem)
 │       ├── 20_schema_applicatif.sql  tables + données de test
 │       ├── 25_logger_install.sql journalisation PL/SQL (logger)
 │       ├── 26_verification_logger.sql  vérifie que logger fonctionne
@@ -532,7 +542,8 @@ premier cours, pas pendant.
 │       ├── 31_cours_tapi.spc/.bdy  paquetage cours_tapi (JSON:API)
 │       ├── 40_… à 45_…           tests utPLSQL de cours_tapi (45 : désinstaller utPLSQL)
 │       ├── 99_verification.sql   test 1 de validation
-│       └── 110_etudiant.spc/.bdy paquetage etudiant_api
+│       ├── 110_etudiant.spc/.bdy paquetage etudiant_api
+│       └── 200_… à 599_…         scripts des équipes, chacune dans son schéma
 ├── backend/
 │   ├── Dockerfile              node:24 + npm ci + node --watch-path
 │   ├── package.json            Dépendances, versions exactes
@@ -540,7 +551,7 @@ premier cours, pas pendant.
 │   ├── logs/                   serveur.log, visible sur le poste (non versionné)
 │   └── src/                    Synchronisé par « docker compose watch »
 │       ├── server.js           Express : middlewares, routes, erreurs
-│       ├── routes/             Verbe + URL → contrôleur
+│       ├── routes/             Verbe + URL → contrôleur ; <eq>.mjs = routeur d'équipe
 │       ├── controllers/        Validation, code HTTP + JSON
 │       ├── models/             Appels aux TAPI (aucun HTTP)
 │       └── lib/                Outils partagés
@@ -555,8 +566,11 @@ premier cours, pas pendant.
 │   └── style.css, cours.css
 ├── tests/
 │   └── cours.json              Exemple de corps JSON pour POST/PUT /api/cours
+├── postman/
+│   └── cours.postman_collection.json  Tests REST de /api/cours (modèle pour les équipes)
 └── docs/
-    └── annexe-docker-run.md    Les mêmes conteneurs, sans Compose
+    ├── annexe-docker-run.md    Les mêmes conteneurs, sans Compose
+    └── enonce-l14.md           Énoncé de l'exercice de la leçon 14
 ```
 
 ### Le code de l'API : routes, contrôleurs, modèles
@@ -613,26 +627,183 @@ Les fichiers `voitures.mjs` de `routes/`, `controllers/` et `models/` sont un
 **gabarit** complet. Ils ne sont **pas** branchés dans `server.js` : `/api/voitures`
 répond donc 404 tant que vous ne l'avez pas activé.
 
+L'exemple suit l'équipe Bibli et son entité `livres` (schéma `bibli`, préfixe JS
+`bibli_`, voir « Travail d'équipe » ci-dessous).
+
 1. Créez d'abord la table et la TAPI de l'entité dans la base, puis vérifiez-les avec
    SQL Developer ou utPLSQL.
-2. Copiez les trois fichiers `voitures.mjs` sous le nom de votre entité, par exemple
-   `livres.mjs`, dans `routes/`, `controllers/` et `models/`.
-3. Dans chaque copie, renommez les fonctions et les messages. Dans le modèle, ajustez
-   le bloc PL/SQL (`livre_tapi.ins_livre(...)`) et les liaisons aux paramètres réels
-   de votre TAPI.
-4. Branchez le routeur dans `server.js`, **avant** le middleware 404. Sinon, le 404
-   répond en premier :
+2. Copiez les trois fichiers `voitures.mjs` sous le nom de votre entité, préfixé par
+   votre équipe, par exemple `bibli_livres.mjs`, dans `routes/`, `controllers/` et
+   `models/`.
+3. Dans chaque copie, renommez les fonctions et les messages, et corrigez l'`import`
+   du contrôleur dans la route et celui du modèle dans le contrôleur. Dans le modèle,
+   ajustez le bloc PL/SQL, **qualifié par le schéma de l'équipe**
+   (`bibli.livre_tapi.ins_livre(...)`), et les liaisons aux paramètres réels de votre
+   TAPI. Les noms de liaison (`:titre`) sont libres et indépendants des noms des
+   paramètres PL/SQL : l'appel est positionnel. Gardez-les en ASCII, même si un
+   paramètre de la TAPI est accentué.
+4. Branchez le routeur dans **le routeur de votre équipe**, `routes/bibli.mjs`.
+   `server.js` le monte déjà sous `/api/bibli` : ne modifiez pas `server.js`.
 
    ```js
-   import livresRouter from "./routes/livres.mjs";
-   app.use("/api/livres", livresRouter);
+   import livresRouter from "./bibli_livres.mjs";
+   router.use("/livres", livresRouter);   // -> /api/bibli/livres
    ```
 
 5. Testez. `docker compose watch` synchronise les fichiers et l'API redémarre seule.
 
    ```
-   curl.exe -i http://localhost:3010/api/livres
+   curl.exe -i http://localhost:3010/api/bibli/livres
    ```
+
+### Travail d'équipe : un fork, une plage, un schéma
+
+> **Exercice de la leçon 14** : l'énoncé complet (migration du Livrable 3, API REST,
+> collection Postman, remise) est dans [`docs/enonce-l14.md`](docs/enonce-l14.md).
+
+Chaque équipe travaille dans **son fork** de ce dépôt. Pour que l'enseignant puisse
+installer les quatre équipes dans la même base et la même API, chaque équipe a sa
+plage de numéros de scripts, **son propre schéma Oracle** et son préfixe côté JS.
+Aucun nom ne peut alors entrer en conflit, même si deux équipes ont une table
+`UTILISATEUR` ou `DROIT`.
+
+| Équipe | Scripts SQL | Schéma Oracle | Fichiers JS | Routes |
+|---|---|---|---|---|
+| SBDD | `200_…` à `299_…` | `sbdd` | `sbdd.mjs`, `sbdd_<entites>.mjs` | `/api/sbdd/…` |
+| RJWJ | `300_…` à `399_…` | `rjwj` | `rjwj.mjs`, `rjwj_<entites>.mjs` | `/api/rjwj/…` |
+| Bibli | `400_…` à `499_…` | `bibli` | `bibli.mjs`, `bibli_<entites>.mjs` | `/api/bibli/…` |
+| Accord | `500_…` à `599_…` | `accord` | `accord.mjs`, `accord_<entites>.mjs` | `/api/accord/…` |
+
+Dans son schéma, l'équipe garde les noms de son modèle : tables, séquences,
+déclencheurs, contraintes, TAPI et paquetages de tests ne prennent **aucun préfixe**.
+Le mot de passe des quatre comptes d'équipe est `Equipe3GB_2026`. Pour SQL Developer :
+utilisateur `sbdd` (ou le vôtre), service `FREEPDB1`, port `1521`.
+
+**Numéroter les scripts.** L'installeur joue les scripts de la plage dans l'ordre des
+numéros et, à numéro égal, `.sql`, puis `.spc`, puis `.bdy`. Convention suggérée,
+exemple pour Bibli (`k` = numéro du membre) :
+
+```
+oracle/app/
+├── 410_bibli_schema.sql             DDL de l'équipe : tables, séquences, FK
+├── 411_bibli_donnees.sql            rangées de départ, parents d'abord, COMMIT
+├── 421_bibli_membre_tapi.spc        TAPI du membre 1
+├── 421_bibli_membre_tapi.bdy
+├── 422_bibli_emprunt_tapi.spc       TAPI du membre 2 …
+├── 431_test_bibli_membre_tapi.spc   tests utPLSQL de la TAPI du membre 1
+├── 431_test_bibli_membre_tapi.bdy
+└── 439_exec_tests_bibli.sql         lance toutes les suites de l'équipe
+```
+
+Le nom du **fichier** porte le préfixe de l'équipe (on voit à qui il appartient dans
+`oracle/app`), pas l'objet Oracle qu'il crée.
+
+**Installer.** Rien à configurer : un nouveau script est pris en compte dès qu'il
+porte un numéro de la plage.
+
+```bash
+docker compose exec oracle-db bash /sql/00_installer.sh bibli
+docker compose restart api
+```
+
+L'installeur vérifie que le cours est installé (logger), crée le compte `bibli` s'il
+n'existe pas (`16_equipe.sql`), joue la plage **connecté avec le compte de
+l'équipe**, puis accorde au compte applicatif le droit `EXECUTE` sur tous les
+paquetages de l'équipe (`17_grants_api.sql`). Sur une base neuve, lancez d'abord
+l'installeur sans argument (le cours).
+
+- Le compte existant est **conservé** d'une installation à l'autre : chaque script
+  doit donc pouvoir être **rejoué** sans erreur, comme `30_cours.sql`. Commencez
+  `N10_<eq>_schema.sql` par un bloc DROP par table (`DROP TABLE … CASCADE
+  CONSTRAINTS`, erreur -942 ignorée) et par séquence (-2289 ignorée).
+- L'installation s'arrête au premier script en erreur, **sauf** le script
+  d'exécution des tests (`…exec_tests…`) : des tests en échec sont signalés à la
+  fin, sans bloquer l'installation, et l'installeur se termine alors avec le code 3.
+- Les tests utPLSQL ne passent que si utPLSQL est installé (section 4).
+- logger reste installé une seule fois, dans `app3gb`. Les synonymes `logger` et
+  `logger_logs` du schéma de l'équipe y mènent, et tous les journaux aboutissent
+  dans `app3gb.logger_logs`.
+
+**Appeler une TAPI d'équipe depuis l'API.** L'API se connecte toujours avec
+`app3gb`. Dans le modèle JS, **qualifiez** le paquetage par le schéma de l'équipe :
+
+```js
+`BEGIN :reto := bibli.membre_tapi.get_membre(:id_membre); END;`
+```
+
+La TAPI s'exécute avec les droits de son propriétaire, l'équipe : `app3gb` n'a
+besoin que du droit `EXECUTE` sur le paquetage, que l'installeur accorde.
+
+**Créer le fork.** Un membre de l'équipe clique sur **Fork** sur la page GitHub du
+dépôt et ajoute les trois autres comme collaborateurs (Settings → Collaborators).
+Chacun clone ensuite **le fork**, pas le dépôt du cours :
+
+```bash
+git clone https://github.com/<compte>/3gb-docker.git
+```
+
+**Recevoir les mises à jour du cours.** Sur la page du fork, bouton **Sync fork**,
+puis `git pull` dans chaque clone. Comme l'équipe ne touche qu'à ses propres fichiers
+et `server.js` branche déjà le routeur de chaque équipe (`routes/<eq>.mjs`), la
+synchronisation se fait sans conflit : l'équipe ne modifie jamais `server.js`.
+
+**Tester l'API REST : une collection Postman.** L'équipe versionne sa collection dans
+`postman/<eq>.postman_collection.json`, sur le modèle de
+`postman/cours.postman_collection.json`.
+
+- Travaillez dans un espace de travail Postman ordinaire, **pas** en *Local View*
+  (Native Git) : ce mode enregistre les collections au format v3 YAML, que Newman ne
+  lit pas.
+- L'adresse de l'API est la **variable de collection** `baseUrl`
+  (`http://localhost:3010`). Chaque requête l'utilise : `{{baseUrl}}/api/bibli/membres`.
+- Chaque requête vérifie son code et la forme JSON:API dans l'onglet *Scripts →
+  Post-response* (`pm.test`).
+- Exportez : **More → Export collection → Export JSON**, puis remplacez le fichier
+  du fork.
+
+L'enseignant lance la collection avec Newman, sur les deux ports, juste après une
+installation de l'équipe (Node requis ; `npx` télécharge Newman) :
+
+```bash
+npx newman run postman/bibli.postman_collection.json --env-var baseUrl=http://localhost:3010
+npx newman run postman/bibli.postman_collection.json --env-var baseUrl=http://localhost:8080
+```
+
+**Remettre le travail : l'étiquette `remise-l14`.** Ce qui est corrigé, c'est le
+commit qui porte l'étiquette, pas l'état de `main` au moment de la correction. Une
+fois tout poussé sur `main`, **un seul** membre de l'équipe crée l'étiquette et la
+pousse :
+
+```bash
+git pull
+git tag remise-l14
+git push origin remise-l14
+```
+
+Vérifiez sur GitHub : l'étiquette apparaît dans **Tags**, sur la page du fork. Pour
+corriger la remise avant l'échéance, déplacez l'étiquette sur le dernier commit
+(`-f` remplace l'ancienne) :
+
+```bash
+git tag -f remise-l14
+git push -f origin remise-l14
+```
+
+Remettez ensuite l'adresse du fork. Les commits poussés après l'étiquette ne sont pas
+corrigés.
+
+**Correction (enseignant).** Toutes les équipes utilisent le même nom d'étiquette :
+chaque fork est donc ajouté **sans ses étiquettes** (`--no-tags`), et la remise est
+copiée sous un nom propre à l'équipe :
+
+```bash
+git remote add --no-tags sbdd https://github.com/<compte>/3gb-docker.git
+git fetch sbdd refs/tags/remise-l14:refs/tags/sbdd-remise-l14
+git checkout -b correction-sbdd sbdd-remise-l14
+```
+
+Une fois les quatre remises récupérées, l'enseignant les fusionne dans une branche
+et lance `00_installer.sh tout`, qui joue le cours puis les quatre plages.
 
 ---
 
