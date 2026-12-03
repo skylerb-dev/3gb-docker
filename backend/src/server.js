@@ -18,6 +18,7 @@ import cors from "cors";
 import logger from "./lib/logger.mjs"; // copie de serveur-APIv4
 import { initPool, query, closePool, oracledb } from "./lib/db.js";
 import coursRouter from "./routes/cours.mjs";
+import voitureRouter from "./routes/voitures.mjs";
 import sbddRouter from "./routes/sbdd.mjs";
 import rjwjRouter from "./routes/rjwj.mjs";
 import bibliRouter from "./routes/bibli.mjs";
@@ -41,6 +42,11 @@ app.use((req, res, next) => {
 // Cours : routeur et controleur (routes/cours.mjs, controllers/cours.mjs)
 // ---------------------------------------------------------------------
 app.use("/api/cours", coursRouter);
+
+// ---------------------------------------------------------------------
+// Voiture : routeur et controleur (routes/voitures.mjs, controllers/voitures.mjs)
+// ---------------------------------------------------------------------
+app.use("/api/voitures", voitureRouter);
 
 // ---------------------------------------------------------------------
 // Equipes : un routeur par equipe, deja branche. Les equipes ajoutent
@@ -139,11 +145,6 @@ app.use((req, res) => {
 // Erreurs : Express reconnait ce middleware a ses 4 parametres
 // ---------------------------------------------------------------------
 app.use((err, req, res, next) => {
-  // ErreurApi (cours) : document JSON:API { errors: [...] }
-  if (err instanceof ErreurApi) {
-    logger.log("error", `${err.status} ${err.title} : ${err.message}`);
-    return res.status(err.status).json(documentErreur(err));
-  }
   logger.log("error", err.stack ?? err);
   const code = err.status ?? 500; // 400 : JSON invalide (express.json)
   res.status(code).json({ status: "error",

@@ -56,10 +56,10 @@ Puis, en équipe, créez le fichier `EQUIPE.md` à la racine du fork et notez-y 
 
 | k | Membre | Entité | Testeur de sa TAPI |
 | --- | --- | --- | --- |
-| 1 |  |  |  |
-| 2 |  |  |  |
-| 3 |  |  |  |
-| 4 |  |  |  |
+| 1 | Alassane  | Clients |  |
+| 2 | Rania | Paiements |  |
+| 3 | Abdullah | Employes |  |
+| 4 | Skyler | Voitures |  |
 
 ## Étape 1 – Le schéma (équipe)
 
