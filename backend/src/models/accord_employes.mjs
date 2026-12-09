@@ -2,7 +2,7 @@ import { appelerTapi } from "../lib/tapi.mjs";
 
 export function getEmployes(idEmploye) {
   return appelerTapi(
-    `BEGIN :reto := accord.employe_api.get_employe(:id_employe); END;`,
+    `BEGIN :reto := accord.employe_tapi.get_employe(:id_employe); END;`,
     { id_employe: idEmploye ?? null }
   );
 }
@@ -10,7 +10,7 @@ export function getEmployes(idEmploye) {
 export function insertEmploye(employe) {
   return appelerTapi(
     `BEGIN
-       :reto := accord.employe_api.ins_employe(
+       :reto := accord.employe_tapi.ins_employe(
          :nom, :prenom, :courriel, :mot_de_passe, :type_emploi, :test
        );
      END;`,
@@ -29,7 +29,7 @@ export function insertEmploye(employe) {
 export function updateEmploye(idEmploye, employe) {
   return appelerTapi(
     `BEGIN
-       :reto := accord.employe_api.upd_employe(
+       :reto := accord.employe_tapi.upd_employe(
          :id_employe, :nom, :prenom, :courriel, :mot_de_passe, :type_emploi, :test
        );
      END;`,
@@ -49,7 +49,7 @@ export function updateEmploye(idEmploye, employe) {
 export function deleteEmploye(idEmploye) {
   return appelerTapi(
     `BEGIN
-       :reto := accord.employe_api.del_employe(:id_employe, :test);
+       :reto := accord.employe_tapi.del_employe(:id_employe, :test);
      END;`,
     {
       id_employe: idEmploye,
