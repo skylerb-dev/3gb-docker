@@ -9,6 +9,25 @@
 
 -- predefined type, no DDL - XMLTYPE
 
+BEGIN
+    FOR t IN (
+        SELECT table_name
+        FROM user_tables
+        WHERE table_name IN (
+            'CATEGORIE_VOITURE',
+            'CLIENT',
+            'EMPLOYE',
+            'LOCATION',
+            'PAIEMENT',
+            'RET_VOITURE',
+            'VOITURE'
+        )
+    ) LOOP
+        EXECUTE IMMEDIATE 'DROP TABLE ' || t.table_name || ' CASCADE CONSTRAINTS';
+    END LOOP;
+END;
+/
+
 CREATE TABLE categorie_voiture (
     id_categorie NUMBER NOT NULL,
     nom          VARCHAR2(50 BYTE) NOT NULL,
@@ -161,3 +180,5 @@ ALTER TABLE voiture
 -- 
 -- ERRORS                                   0
 -- WARNINGS                                 0
+
+exit;
