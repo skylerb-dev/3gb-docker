@@ -160,15 +160,16 @@ SET nom = COALESCE(p_nom, nom),
 WHERE id_employe = p_id_employe;
 
     IF SQL%ROWCOUNT = 0 THEN
-        RETURN JSON_OBJECT(
-            'error' VALUE JSON_ARRAY(
-                JSON_OBJECT(
-                    'code' VALUE '-2',
-                    'message' VALUE 'employe inexistant'
-                )
+    RETURN JSON_OBJECT(
+        'errors' VALUE JSON_ARRAY(
+            JSON_OBJECT(
+                'status' VALUE '404',
+                'code' VALUE '-2',
+                'message' VALUE 'employe inexistant'
             )
-        );
-    END IF;
+        )
+    );
+END IF;
 
     IF p_test = 'N' THEN
     COMMIT;
@@ -236,15 +237,16 @@ BEGIN
     WHERE id_employe = p_id_employe;
 
     IF SQL%ROWCOUNT = 0 THEN
-        RETURN JSON_OBJECT(
-            'errors' VALUE JSON_ARRAY(
-                JSON_OBJECT(
-                    'code' VALUE '-2',
-                    'message' VALUE 'employe inexistant'
-                )
+    RETURN JSON_OBJECT(
+        'errors' VALUE JSON_ARRAY(
+            JSON_OBJECT(
+                'status' VALUE '404',
+                'code' VALUE '-2',
+                'message' VALUE 'employe inexistant'
             )
-        );
-    END IF;
+        )
+    );
+END IF;
 
     IF p_test = 'N' THEN
     COMMIT;
@@ -319,6 +321,23 @@ BEGIN
     logger.append_param(l_params, 'p_courriel: ', p_courriel);
     logger.append_param(l_params, 'p_type_emploi: ', p_type_emploi);
     logger.log('>>>DEBUT de la fonction', l_scope, NULL, l_params);
+
+    IF p_nom IS NULL
+   OR p_prenom IS NULL
+   OR p_courriel IS NULL
+   OR p_mot_de_passe IS NULL
+   OR p_type_emploi IS NULL THEN
+
+    RETURN JSON_OBJECT(
+        'errors' VALUE JSON_ARRAY(
+            JSON_OBJECT(
+                'status' VALUE '400',
+                'message' VALUE 'Champ obligatoire manquant'
+            )
+        )
+    );
+
+END IF;
 
     INSERT INTO employe
     (nom, prenom, courriel, mot_de_passe, type_emploi)
