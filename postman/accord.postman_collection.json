@@ -1,0 +1,115 @@
+{
+  "info": {
+    "_postman_id": "6da7ecf0-a0f2-4986-be8d-45bc067e3c34",
+    "name": "Accord",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60320296",
+    "_collection_link": "https://go.postman.co/collection/60320296-6da7ecf0-a0f2-4986-be8d-45bc067e3c34?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "le get",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3010/api/accord/employes",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3010",
+          "path": [
+            "api",
+            "accord",
+            "employes"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "le post",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"NOM\": \"Tremblay\",\r\n  \"PRENOM\": \"Marc\",\r\n  \"COURRIEL\": \"marc@test.com\",\r\n  \"MOT_DE_PASSE\": \"test123\",\r\n  \"TYPE_EMPLOI\": \"Gestionnaire\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3010/api/accord/employes",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3010",
+          "path": [
+            "api",
+            "accord",
+            "employes"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "le put",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"NOM\": \"Gagnon\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:3010/api/accord/employes/101",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3010",
+          "path": [
+            "api",
+            "accord",
+            "employes",
+            "101"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "le delete",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:3010/api/accord/employes/102",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "3010",
+          "path": [
+            "api",
+            "accord",
+            "employes",
+            "102"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

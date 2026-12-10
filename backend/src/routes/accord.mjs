@@ -14,8 +14,11 @@
 // =====================================================================
 
 import { Router } from "express";
+import employesRouter from "./accord_employes.mjs";
+
 
 const router = Router();
+router.use("/employes", employesRouter);
 
 // Entites de l'equipe : une ligne import + une ligne router.use() chacune
 
